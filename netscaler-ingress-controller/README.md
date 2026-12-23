@@ -365,7 +365,7 @@ The following table lists the mandatory and optional parameters that you can con
 | pullPolicy | Mandatory | IfNotPresent | The NSIC image pull policy. |
 | imagePullSecrets | Optional | N/A | Provide list of Kubernetes secrets to be used for pulling the images from a private Docker registry or repository. For more information on how to create this secret please see [Pull an Image from a Private Registry](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/). |
 | nameOverride | Optional | N/A | String to partially override deployment fullname template with a string (will prepend the release name) |
-| fullNameOverride | Optional | N/A | String to fully override deployment fullname template with a string |
+| fullnameOverride | Optional | N/A | String to fully override deployment fullname template with a string |
 | resources | Optional | {} |	CPU/Memory resource requests/limits for NetScaler Ingress Controller container |
 | adcCredentialSecret | Mandatory unless `vaultCredentials.enabled` and `vaultCredentials.suppressEnvCredentials` are true (with `exporter.required`, `vaultCredentials.shareWithExporter` must also be true) | N/A | The secret key to log on to the NetScaler VPX or MPX. For information on how to create the secret keys, see [Prerequisites](#prerequistes). |
 | secretStore.enabled | Optional | False | Set to "True" for deploying other Secret Provider classes  |
@@ -384,25 +384,25 @@ The following table lists the mandatory and optional parameters that you can con
 | nsProtocol | Optional | HTTPS | The protocol used by NSIC to communicate with NetScaler. You can also use HTTP on port 80 (not recommended). This configures the NSIC container only: the metrics exporter sidecar always uses HTTPS on port 443 and does not follow this setting. |
 | nsEnableLabel | Optional | True | Set to true for plotting Servicegraph. Ensure `analyticsConfig` are set.  |
 | nitroReadTimeout | Optional | 20 | The nitro Read timeout in seconds, defaults to 20 |
-| haResync.probeFrequency | Optional | N/A (10) | HA state poll interval in seconds, 1-300. Sets `NS_PROBE_FREQUENCY`. |
-| haResync.enabled | Optional | N/A (yes) | HA config-loss resync on or off. `no`, `false`, `off` or `n` (any case) turns it off; any other value turns it on. Sets `NS_HA_RESYNC`. While it is on, the chart creates the ConfigMap `<fullname>-ha-resync-state` (for example `my-release-netscaler-ingress-controller-ha-resync-state`) where the controller keeps its HA state, passes its name in `HA_DURABLE_CM_NAME`, and adds a Role and RoleBinding `<fullname>-ha-resync` that allow only get and patch on that ConfigMap. The ConfigMap is kept on `helm uninstall` and when you turn the feature off; delete it with `kubectl delete configmap` for a full cleanup. `helm upgrade --force` replaces it and clears the saved state. If you manage RBAC yourself (`createClusterRoleAndBinding: false`), grant the controller service account get and patch on that ConfigMap. Every `haResync` key is optional: leave it blank to use the controller default shown in brackets; a value set in the NSIC ConfigMap takes precedence. |
-| haResync.splitBrainPause | Optional | N/A (no) | Pause auto-resync while HA sync is split-brain, `yes` or `no` (`true`/`false` also work). Sets `NS_HA_SPLITBRAIN_PAUSE`. |
-| haResync.settleSec | Optional | N/A (15) | Quiet window in seconds after a failover or degrade before a resync, 1-3600. Sets `HA_RESYNC_SETTLE_SEC`. |
-| haResync.stableSec | Optional | N/A (15) | Seconds HA sync must stay healthy before a resync, 1-3600. Sets `HA_RESYNC_STABLE_SEC`. |
-| haResync.healConfirmSec | Optional | N/A (30) | Hold and verify window in seconds before the dirty marker is cleared, 1-3600. Sets `HA_HEAL_CONFIRM_SEC`. |
-| haResync.cooldownSec | Optional | N/A (60) | Minimum gap in seconds between two resyncs, 1-3600. Sets `HA_RESYNC_COOLDOWN_SEC`. |
-| haResync.backoffBaseSec | Optional | N/A (30) | Resync backoff base in seconds, doubled per resync, 1-3600. Sets `HA_RESYNC_BACKOFF_BASE_SEC`. |
-| haResync.backoffMaxSec | Optional | N/A (600) | Resync backoff ceiling in seconds, 1-3600. Sets `HA_RESYNC_BACKOFF_MAX_SEC`. |
-| haResync.detectMaxAttempts | Optional | N/A (3) | Retries before an UNKNOWN HA read is trusted, 1-20. Sets `HA_DETECT_MAX_ATTEMPTS`. |
-| haResync.detectRetryBackoffSec | Optional | N/A (2) | Seconds between those retries, 1-60. Sets `HA_DETECT_RETRY_BACKOFF_SEC`. |
-| haResync.healthStaleMult | Optional | N/A (3) | Poll intervals with no fresh HA read before HA health counts as stale, 1-10. Sets `HA_HEALTH_STALE_MULT`. |
-| haResync.healthStaleFallbackSec | Optional | N/A (10) | Stale window in seconds when `probeFrequency` is not set, 1-3600. Sets `HA_HEALTH_STALE_FALLBACK_SEC`. |
-| haResync.unknownConfirmPolls | Optional | N/A (1) | UNKNOWN or stale HA reads in a row before a write during them marks the HA pair dirty, 0-10; 0 marks it dirty at once. Sets `HA_UNKNOWN_CONFIRM_POLLS`. |
-| haResync.breakerEnabled | Optional | N/A (true) | Turns the resync circuit breaker on or off, `true` or `false`. Sets `HA_RESYNC_BREAKER_ENABLED`. |
-| haResync.breakerMaxAttempts | Optional | N/A (5) | Consecutive failed resyncs that trip the breaker, 3-10. Sets `HA_RESYNC_MAX_ATTEMPTS`. |
-| haResync.breakerSplitBrainPolls | Optional | N/A (3) | Split-brain polls before the breaker trips at once, 1-20. Sets `HA_BREAKER_SPLITBRAIN_POLLS`. |
-| haResync.breakerLifetimeMax | Optional | N/A (no limit) | Rolling limit on the total number of resyncs, 1-1000; blank means no limit. Sets `HA_BREAKER_LIFETIME_MAX`. |
-| haResync.breakerHealSec | Optional | N/A (100) | Healthy seconds before the breaker resets its failure count and re-arms, 1-3600. Sets `HA_BREAKER_HEAL_SEC`. |
+| haResync.probeFrequency | Optional | 10 | HA state poll interval in seconds, 1-300. Sets `NS_PROBE_FREQUENCY`. |
+| haResync.enabled | Optional | yes | HA config-loss resync on or off. `no`, `false`, `off` or `n` (any case) turns it off; any other value turns it on. Sets `NS_HA_RESYNC`. While it is on, the chart creates the ConfigMap `<fullname>-ha-resync-state` (for example `my-release-netscaler-ingress-controller-ha-resync-state`) where the controller keeps its HA state, passes its name in `HA_DURABLE_CM_NAME`, and adds a Role and RoleBinding `<fullname>-ha-resync` that allow only get and patch on that ConfigMap. The ConfigMap is kept on `helm uninstall` and when you turn the feature off; delete it with `kubectl delete configmap` for a full cleanup. `helm upgrade --force` replaces it and clears the saved state. If you manage RBAC yourself (`createClusterRoleAndBinding: false`), grant the controller service account get and patch on that ConfigMap. Every `haResync` key is optional: leave it blank to use the controller default shown in the Default column; a value set in the NSIC ConfigMap takes precedence. |
+| haResync.splitBrainPause | Optional | no | Pause auto-resync while HA sync is split-brain, `yes` or `no` (`true`/`false` also work). Sets `NS_HA_SPLITBRAIN_PAUSE`. |
+| haResync.settleSec | Optional | 15 | Quiet window in seconds after a failover or degrade before a resync, 1-3600. Sets `HA_RESYNC_SETTLE_SEC`. |
+| haResync.stableSec | Optional | 15 | Seconds HA sync must stay healthy before a resync, 1-3600. Sets `HA_RESYNC_STABLE_SEC`. |
+| haResync.healConfirmSec | Optional | 30 | Hold and verify window in seconds before the dirty marker is cleared, 1-3600. Sets `HA_HEAL_CONFIRM_SEC`. |
+| haResync.cooldownSec | Optional | 60 | Minimum gap in seconds between two resyncs, 1-3600. Sets `HA_RESYNC_COOLDOWN_SEC`. |
+| haResync.backoffBaseSec | Optional | 30 | Resync backoff base in seconds, doubled per resync, 1-3600. Sets `HA_RESYNC_BACKOFF_BASE_SEC`. |
+| haResync.backoffMaxSec | Optional | 600 | Resync backoff ceiling in seconds, 1-3600. Sets `HA_RESYNC_BACKOFF_MAX_SEC`. |
+| haResync.detectMaxAttempts | Optional | 3 | Retries before an UNKNOWN HA read is trusted, 1-20. Sets `HA_DETECT_MAX_ATTEMPTS`. |
+| haResync.detectRetryBackoffSec | Optional | 2 | Seconds between those retries, 1-60. Sets `HA_DETECT_RETRY_BACKOFF_SEC`. |
+| haResync.healthStaleMult | Optional | 3 | Poll intervals with no fresh HA read before HA health counts as stale, 1-10. Sets `HA_HEALTH_STALE_MULT`. |
+| haResync.healthStaleFallbackSec | Optional | 10 | Stale window in seconds when `probeFrequency` is not set, 1-3600. Sets `HA_HEALTH_STALE_FALLBACK_SEC`. |
+| haResync.unknownConfirmPolls | Optional | 1 | UNKNOWN or stale HA reads in a row before a write during them marks the HA pair dirty, 0-10; 0 marks it dirty at once. Sets `HA_UNKNOWN_CONFIRM_POLLS`. |
+| haResync.breakerEnabled | Optional | true | Turns the resync circuit breaker on or off, `true` or `false`. Sets `HA_RESYNC_BREAKER_ENABLED`. |
+| haResync.breakerMaxAttempts | Optional | 5 | Consecutive failed resyncs that trip the breaker, 3-10. Sets `HA_RESYNC_MAX_ATTEMPTS`. |
+| haResync.breakerSplitBrainPolls | Optional | 3 | Split-brain polls before the breaker trips at once, 1-20. Sets `HA_BREAKER_SPLITBRAIN_POLLS`. |
+| haResync.breakerLifetimeMax | Optional | No limit | Rolling limit on the total number of resyncs, 1-1000; blank means no limit. Sets `HA_BREAKER_LIFETIME_MAX`. |
+| haResync.breakerHealSec | Optional | 100 | Healthy seconds before the breaker resets its failure count and re-arms, 1-3600. Sets `HA_BREAKER_HEAL_SEC`. |
 | logLevel | Optional | INFO | The loglevel to control the logs generated by NSIC. The supported loglevels are: CRITICAL, ERROR, WARNING, INFO, DEBUG, TRACE and NONE. For more information, see [Logging](https://github.com/netscaler/netscaler-k8s-ingress-controller/blob/master/docs/configure/log-levels.md).|
 | jsonLog | Optional | false | Set this argument to true if log messages are required in JSON format |   
 | nsConfigDnsRec | Optional | false | To enable/disable DNS address Record addition in NetScaler through Ingress |
@@ -482,8 +482,8 @@ The following table lists the mandatory and optional parameters that you can con
 | bgpAdvertisement | Optional | False  | To advertise VIP using BGP from NetScaler |
 | enableLivenessProbe | Optional | True | Enable LivenessProbes settings for NetScaler Ingress Controller |
 | enableReadinessProbe | Optional | True | Enable LivenessProbes settings for NetScaler Ingress Controller |
-| readinessProbe | Optional | N/A | Set readinessProbe settings NetScaler Ingress Controller  |
-| livenessProbe| Optional | N/A | Set livenessPorbe settings for NetScaler Ingress Controller |
+| readinessProbe | Optional | exec cat /tmp/readiness; initialDelaySeconds: 50, periodSeconds: 60, failureThreshold: 3, successThreshold: 1 | Set readinessProbe settings for NetScaler Ingress Controller |
+| livenessProbe | Optional | exec: passes while the controller updated $LIVENESS_FILE_PATH in the last 60 seconds; initialDelaySeconds: 50, periodSeconds: 60, failureThreshold: 3, successThreshold: 1 | Set livenessProbe settings for NetScaler Ingress Controller |
 | serviceAccount.create | Mandatory | true | Create serviceAccount for NetScaler Ingress Controller |
 | serviceAccount.tokenExpirationSeconds | Mandatory | 31536000 | Time in seconds when the token of serviceAccount get expired |
 | serviceAccount.name | Optional | "" | Name of the ServiceAccount for the NetScaler Ingress Controller. If you want to use a ServiceAccount that you have already created and manage yourself, specify its name here and set serviceAccount.create to false. |
