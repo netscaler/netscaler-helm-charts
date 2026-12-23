@@ -60,3 +60,32 @@ Create the name of the service account to use
     {{ default "default" .Values.gatewayController.serviceAccount.name }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Prints "true" unless haResync.enabled is no, false, off or n (any case); the state ConfigMap and its Role follow it.
+*/}}
+{{- define "netscaler-kubernetes-gateway-controller.haResyncEnabled" -}}
+{{- if not (has ((.Values.haResync | default dict).enabled | toString | lower) (list "no" "false" "off" "n")) }}true{{ end -}}
+{{- end -}}
+
+{{/*
+Per-release name of the HA resync state ConfigMap; the controller gets it in HA_DURABLE_CM_NAME.
+*/}}
+{{- define "netscaler-kubernetes-gateway-controller.haResyncConfigMapName" -}}
+{{- printf "%s-ha-resync-state" (include "netscaler-kubernetes-gateway-controller.fullname" .) -}}
+{{- end -}}
+
+{{/*
+Quotes a haResync value; YAML numbers print as integers (1000000, not 1e+06).
+*/}}
+{{- define "netscaler-kubernetes-gateway-controller.haResyncValue" -}}
+{{- if kindIs "float64" . }}{{ . | int64 | quote }}{{ else }}{{ . | quote }}{{ end -}}
+{{- end -}}
+
+{{/*
+Maps a haResync yes/no value to "yes" or "no"; YAML reads an unquoted yes or no as a boolean.
+*/}}
+{{- define "netscaler-kubernetes-gateway-controller.haResyncYesNo" -}}
+{{- $v := . | toString | lower -}}
+{{- if has $v (list "yes" "true" "on" "y") }}"yes"{{ else if has $v (list "no" "false" "off" "n") }}"no"{{ else }}{{ . | quote }}{{ end -}}
+{{- end -}}

@@ -70,10 +70,11 @@ The following table lists the configurable parameters of the NetScaler CPX with 
 | ---------- | --------------------- | ------------- | ----------- |
 | imageRegistry                   | Mandatory  |  `quay.io`               |  The NetScaler IPAM Controller image registry             |  
 | imageRepository                 | Mandatory  |  `netscaler/netscaler-ipam-controller`              |   The NetScaler IPAM Controller image repository             | 
-| imageTag                  | Mandatory  |  `2.5.2`               |  The NetScaler IPAM Controller image tag            |
+| imageTag                  | Mandatory  |  `2.6.2`               |  The NetScaler IPAM Controller image tag            |
 | pullPolicy | Mandatory | `IfNotPresent` | The NetScaler IPAM Controller image pull policy. |
 | vipRange | Mandatory | N/A | This variable allows you to define the IP address range. You can either define IP address range or an IP address range associated with a unique name. NetScaler IPAM controller assigns the IP address from this IP address range to the service of type LoadBalancer. |
 | reuseIngressVip| Optional | True | This variable allows you to use same IP for all ingresses using the same vipRange. |
+| watchTcpKeepalive | Optional | "" | TCP keepalive for the controller's Kubernetes API connections, as `idle,interval,count` (idle and interval in seconds, count = unanswered probes) or `off`. Empty uses the image default `60,20,6`: a silently dropped connection is noticed in about 3 minutes. With `--set`, quote the value and escape the commas (`--set watchTcpKeepalive='60\,20\,6'`), or use a values file. Needs NetScaler IPAM Controller 2.6.2 or later; older images ignore it. |
 | cluster| Mandatory if  infoblox.enabled is true| N/A | This variable allows you to provide cluster name thatis used to identify the cluster in which the IPAM controller is deployed. |
 | infoblox.enabled| Optional | false | Boolean value that allows you to enable/disable infoblox IPAM. |
 | infoblox.gridHost| Mandatory if  infoblox.enabled is true| N/A | Infoblox grid host IP or FQDN. Should be reachable from Cluster. |

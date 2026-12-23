@@ -1,0 +1,7 @@
+license:
+  accept: "yes"
+netscaler:
+  nsIP: "1.1.1.1"
+gatewayController:
+  entityPrefix: nsgctest
+  gatewayControllerName: gc-test
