@@ -12,7 +12,9 @@ spec:
       app: {{ include "netscaler-ingress-controller.fullname" . }}
 {{- end }}
   replicas: 1
-{{- if and (has (lower (toString .Values.clearStaleServiceStatus)) (list "true" "yes" "on" "1")) (has (lower (toString .Values.updateServiceStatus)) (list "false" "no" "off" "0")) }}
+{{- $watchNamespaces := include "netscaler-ingress-controller.watchNamespaces" . | fromJsonArray }}
+{{- if or $watchNamespaces (and (has (lower (toString .Values.clearStaleServiceStatus)) (list "true" "yes" "on" "1")) (has (lower (toString .Values.updateServiceStatus)) (list "false" "no" "off" "0"))) }}
+{{- /* List mode also needs Recreate, so two NSICs never drive the same NetScaler. */}}
   # Stop the old pod before the new one starts while clearing stale service status.
   strategy:
     type: Recreate
@@ -114,6 +116,15 @@ spec:
         - name: "CERT_BUNDLE"
           value: "true"
 {{- end }}
+{{- if $watchNamespaces }}
+{{- include "netscaler-ingress-controller.watchNamespacesGates" . }}
+        - name: "WATCH_NAMESPACES"
+          value: {{ join "," $watchNamespaces | quote }}
+{{- end }}
+{{- if has (lower (toString .Values.zeroDowntimeCertRotation)) (list "true" "yes" "on" "1") }}
+        - name: "NS_ZERO_DOWNTIME_CERT_ROTATION"
+          value: "true"
+{{- end }}
 {{- if .Values.rbacRole }}
         - name: "SCOPE"
           value: "local"
@@ -121,6 +132,88 @@ spec:
 {{- if .Values.nitroReadTimeout }}
         - name: "NS_NITRO_READ_TIMEOUT"
           value: "{{ .Values.nitroReadTimeout }}"
+{{- end }}
+{{- if include "netscaler-ingress-controller.haResyncEnabled" . }}
+        - name: "HA_DURABLE_CM_NAME"
+          value: {{ include "netscaler-ingress-controller.haResyncConfigMapName" . | quote }}
+{{- end }}
+{{- with .Values.haResync }}
+{{- if not (kindIs "invalid" .probeFrequency) }}
+        - name: "NS_PROBE_FREQUENCY"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .probeFrequency }}
+{{- end }}
+{{- if not (kindIs "invalid" .enabled) }}
+        - name: "NS_HA_RESYNC"
+          value: {{ if has (.enabled | toString | lower) (list "no" "false" "off" "n") }}"no"{{ else }}"yes"{{ end }}
+{{- end }}
+{{- if not (kindIs "invalid" .splitBrainPause) }}
+        - name: "NS_HA_SPLITBRAIN_PAUSE"
+          value: {{ include "netscaler-ingress-controller.haResyncYesNo" .splitBrainPause }}
+{{- end }}
+{{- if not (kindIs "invalid" .settleSec) }}
+        - name: "HA_RESYNC_SETTLE_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .settleSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .stableSec) }}
+        - name: "HA_RESYNC_STABLE_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .stableSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .healConfirmSec) }}
+        - name: "HA_HEAL_CONFIRM_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .healConfirmSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .cooldownSec) }}
+        - name: "HA_RESYNC_COOLDOWN_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .cooldownSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .backoffBaseSec) }}
+        - name: "HA_RESYNC_BACKOFF_BASE_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .backoffBaseSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .backoffMaxSec) }}
+        - name: "HA_RESYNC_BACKOFF_MAX_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .backoffMaxSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .detectMaxAttempts) }}
+        - name: "HA_DETECT_MAX_ATTEMPTS"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .detectMaxAttempts }}
+{{- end }}
+{{- if not (kindIs "invalid" .detectRetryBackoffSec) }}
+        - name: "HA_DETECT_RETRY_BACKOFF_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .detectRetryBackoffSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .healthStaleMult) }}
+        - name: "HA_HEALTH_STALE_MULT"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .healthStaleMult }}
+{{- end }}
+{{- if not (kindIs "invalid" .healthStaleFallbackSec) }}
+        - name: "HA_HEALTH_STALE_FALLBACK_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .healthStaleFallbackSec }}
+{{- end }}
+{{- if not (kindIs "invalid" .unknownConfirmPolls) }}
+        - name: "HA_UNKNOWN_CONFIRM_POLLS"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .unknownConfirmPolls }}
+{{- end }}
+{{- if not (kindIs "invalid" .breakerEnabled) }}
+        - name: "HA_RESYNC_BREAKER_ENABLED"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .breakerEnabled }}
+{{- end }}
+{{- if not (kindIs "invalid" .breakerMaxAttempts) }}
+        - name: "HA_RESYNC_MAX_ATTEMPTS"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .breakerMaxAttempts }}
+{{- end }}
+{{- if not (kindIs "invalid" .breakerSplitBrainPolls) }}
+        - name: "HA_BREAKER_SPLITBRAIN_POLLS"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .breakerSplitBrainPolls }}
+{{- end }}
+{{- if not (kindIs "invalid" .breakerLifetimeMax) }}
+        - name: "HA_BREAKER_LIFETIME_MAX"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .breakerLifetimeMax }}
+{{- end }}
+{{- if not (kindIs "invalid" .breakerHealSec) }}
+        - name: "HA_BREAKER_HEAL_SEC"
+          value: {{ include "netscaler-ingress-controller.haResyncValue" .breakerHealSec }}
+{{- end }}
 {{- end }}
 {{- if .Values.enableLivenessProbe }}
         - name: "LIVENESS_FILE_PATH"

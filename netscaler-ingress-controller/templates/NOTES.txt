@@ -11,6 +11,14 @@ To learn more about the release, try:
 
 To delete :
  helm delete {{ .Release.Name }}
+{{- $watchNamespaces := include "netscaler-ingress-controller.watchNamespaces" . | fromJsonArray }}
+{{- if $watchNamespaces }}
+
+Namespace list mode: NSIC watches only these namespaces: {{ join ", " (append $watchNamespaces .Release.Namespace | uniq) }}.
+ Add a namespace with helm upgrade --set "watchNamespaces={...}"; NSIC restarts and reads it.
+ Every listed namespace must exist. Remove a namespace from watchNamespaces before deleting it,
+ otherwise NSIC loses access there and stops syncing until the list is fixed.
+{{- end }}
 {{- if has (lower (toString .Values.updateServiceStatus)) (list "false" "no" "off" "0") }}
 
 NOTE: updateServiceStatus is false, so LoadBalancer services keep EXTERNAL-IP <pending>.

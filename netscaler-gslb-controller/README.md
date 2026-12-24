@@ -227,7 +227,7 @@ The following table lists the mandatory and optional parameters that you can con
 | license.accept | Mandatory | no | Set `yes` to accept the NSIC end user license agreement. |
 | imageRegistry                   | Optional  |  `quay.io`               |  The NetScaler ingress controller image registry             |  
 | imageRepository                 | Optional  |  `netscaler/netscaler-k8s-ingress-controller`              |   The NetScaler ingress controller image repository             | 
-| imageTag                  | Optional  |  `4.3.22`               |   The NetScaler ingress controller image tag            | 
+| imageTag                  | Optional  |  `4.4.2`                |   The NetScaler ingress controller image tag            | 
 | pullPolicy | Optional | Always | The NSIC image pull policy. |
 | imagePullSecrets | Optional | N/A | Provide list of Kubernetes secrets to be used for pulling the images from a private Docker registry or repository. For more information on how to create this secret please see [Pull an Image from a Private Registry](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/). |
 | nsIP | Optional | N/A | The IP address of the NetScaler device. For details, see [Prerequisites](#prerequistes). |
@@ -238,6 +238,25 @@ The following table lists the mandatory and optional parameters that you can con
 | secretStore.username | Optional | N/A | if `secretStore.enabled`, `username` of NetScaler will be fetched from the Secret Provider  |
 | secretStore.password | Optional | N/A | if `secretStore.enabled`, `password` of NetScaler will be fetched from the Secret Provider  |
 | nitroReadTimeout | Optional | 20 | The nitro Read timeout in seconds, defaults to 20 |
+| haResync.probeFrequency | Optional | 10 | HA state poll interval in seconds, 1-300. Sets `NS_PROBE_FREQUENCY`. |
+| haResync.enabled | Optional | yes | HA config-loss resync on or off. `no`, `false`, `off` or `n` (any case) turns it off; any other value turns it on. Sets `NS_HA_RESYNC`. While it is on, the chart creates the ConfigMap `<fullname>-ha-resync-state` (for example `my-release-netscaler-gslb-controller-ha-resync-state`) where the controller keeps its HA state, passes its name in `HA_DURABLE_CM_NAME`, and adds a Role and RoleBinding `<fullname>-ha-resync` that allow only get and patch on that ConfigMap. The ConfigMap is kept on `helm uninstall` and when you turn the feature off; delete it with `kubectl delete configmap` for a full cleanup. `helm upgrade --force` replaces it and clears the saved state. If you manage RBAC yourself (`createClusterRoleAndBinding: false`), grant the controller service account get and patch on that ConfigMap. Every `haResync` key is optional: leave it blank to use the controller default shown in the Default column; a value set in the NSIC ConfigMap takes precedence. |
+| haResync.splitBrainPause | Optional | no | Pause auto-resync while HA sync is split-brain, `yes` or `no` (`true`/`false` also work). Sets `NS_HA_SPLITBRAIN_PAUSE`. |
+| haResync.settleSec | Optional | 15 | Quiet window in seconds after a failover or degrade before a resync, 1-3600. Sets `HA_RESYNC_SETTLE_SEC`. |
+| haResync.stableSec | Optional | 15 | Seconds HA sync must stay healthy before a resync, 1-3600. Sets `HA_RESYNC_STABLE_SEC`. |
+| haResync.healConfirmSec | Optional | 30 | Hold and verify window in seconds before the dirty marker is cleared, 1-3600. Sets `HA_HEAL_CONFIRM_SEC`. |
+| haResync.cooldownSec | Optional | 60 | Minimum gap in seconds between two resyncs, 1-3600. Sets `HA_RESYNC_COOLDOWN_SEC`. |
+| haResync.backoffBaseSec | Optional | 30 | Resync backoff base in seconds, doubled per resync, 1-3600. Sets `HA_RESYNC_BACKOFF_BASE_SEC`. |
+| haResync.backoffMaxSec | Optional | 600 | Resync backoff ceiling in seconds, 1-3600. Sets `HA_RESYNC_BACKOFF_MAX_SEC`. |
+| haResync.detectMaxAttempts | Optional | 3 | Retries before an UNKNOWN HA read is trusted, 1-20. Sets `HA_DETECT_MAX_ATTEMPTS`. |
+| haResync.detectRetryBackoffSec | Optional | 2 | Seconds between those retries, 1-60. Sets `HA_DETECT_RETRY_BACKOFF_SEC`. |
+| haResync.healthStaleMult | Optional | 3 | Poll intervals with no fresh HA read before HA health counts as stale, 1-10. Sets `HA_HEALTH_STALE_MULT`. |
+| haResync.healthStaleFallbackSec | Optional | 10 | Stale window in seconds when `probeFrequency` is not set, 1-3600. Sets `HA_HEALTH_STALE_FALLBACK_SEC`. |
+| haResync.unknownConfirmPolls | Optional | 1 | UNKNOWN or stale HA reads in a row before a write during them marks the HA pair dirty, 0-10; 0 marks it dirty at once. Sets `HA_UNKNOWN_CONFIRM_POLLS`. |
+| haResync.breakerEnabled | Optional | true | Turns the resync circuit breaker on or off, `true` or `false`. Sets `HA_RESYNC_BREAKER_ENABLED`. |
+| haResync.breakerMaxAttempts | Optional | 5 | Consecutive failed resyncs that trip the breaker, 3-10. Sets `HA_RESYNC_MAX_ATTEMPTS`. |
+| haResync.breakerSplitBrainPolls | Optional | 3 | Split-brain polls before the breaker trips at once, 1-20. Sets `HA_BREAKER_SPLITBRAIN_POLLS`. |
+| haResync.breakerLifetimeMax | Optional | No limit | Rolling limit on the total number of resyncs, 1-1000; blank means no limit. Sets `HA_BREAKER_LIFETIME_MAX`. |
+| haResync.breakerHealSec | Optional | 100 | Healthy seconds before the breaker resets its failure count and re-arms, 1-3600. Sets `HA_BREAKER_HEAL_SEC`. |
 | logLevel | Optional | INFO | The loglevel to control the logs generated by NSIC. The supported loglevels are: CRITICAL, ERROR, WARNING, INFO, DEBUG, TRACE and NONE. For more information, see [Logging](https://github.com/netscaler/netscaler-k8s-ingress-controller/blob/master/docs/configure/log-levels.md).|
 | gseAutoCreation | Optional | true | Sets the `GSE_AUTOCREATION` environment variable of the GSLB controller. When `true`, the controller creates and updates the GlobalServiceEntries (GSEs) of the local GlobalTrafficPolicy targets from Ingresses, Services of type LoadBalancer, and Gateway API routes. It also deletes these GSEs, even GSEs that you created yourself, for example, when a GlobalTrafficPolicy no longer uses a target. Set it to `false` if you create all the GSEs yourself: the controller then does not create, update, or delete any GSE, and does not list or watch Ingresses. Only `true` and `false` are valid, in any letter case, and an empty value means `true`. Any other value is rejected, and the controller does not start. Requires a NetScaler GSLB controller image of version 4.3.x or later; an older image ignores this value. For more information, see [Turn off automatic GSE creation](https://docs.netscaler.com/us/en/netscaler-k8s-ingress-controller/deployment-solutions/netscaler-gslb-controller/gslb.html#turn-off-automatic-gse-creation). |
 | disableAPIServerCertVerify | Optional | False | Set this parameter to True for disabling API Server certificate verification. |
@@ -306,6 +325,14 @@ Your values.yaml should look something like this:
      sitePublicIp:
      secretName: "secret2"
      siteRegion: "west"
+   ```
+
+## Upgrading the GTP CRD
+
+The GlobalTrafficPolicy CRD now limits the monitor fields: `interval`, `respTimeout` and `downTime` at least 1, `retries` 1-127, `failureRetries` 0-32, `successRetries` 1-32, and `deviation` at least 0. On Kubernetes older than 1.30 (no CRD validation ratcheting), a stored GTP with a value out of range, such as `retries: 0`, rejects every later edit until that field is fixed. Check your GTPs and fix such values before you apply the new CRD:
+
+   ```
+   kubectl get globaltrafficpolicies -A -o yaml | grep -nE 'retries|interval|respTimeout|downTime|deviation'
    ```
 
 ## Uninstalling the Chart

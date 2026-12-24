@@ -1,0 +1,232 @@
+suite: HA config-loss resync chart additions
+templates:
+  - templates/ha-resync-state-configmap.yaml
+  - templates/rbac-ha-resync.yaml
+  - templates/deployment.yaml
+  - templates/rbac.yaml
+release:
+  name: r
+  namespace: ha-ns
+values:
+  - ha-base-values.yaml
+tests:
+  - it: durable ConfigMap renders by default with a per-release name, kept on uninstall
+    template: templates/ha-resync-state-configmap.yaml
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: r-netscaler-gslb-controller-ha-resync-state
+      - equal:
+          path: metadata.namespace
+          value: ha-ns
+      - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+      - notExists:
+          path: data
+  - it: another release gets another ConfigMap name
+    template: templates/ha-resync-state-configmap.yaml
+    release:
+      name: other
+    asserts:
+      - equal:
+          path: metadata.name
+          value: other-netscaler-gslb-controller-ha-resync-state
+  - it: durable ConfigMap dropped when disabled with "no"
+    template: templates/ha-resync-state-configmap.yaml
+    set:
+      haResync.enabled: "no"
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: durable ConfigMap dropped when disabled with boolean false
+    template: templates/ha-resync-state-configmap.yaml
+    set:
+      haResync.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: HA_DURABLE_CM_NAME carries the ConfigMap name by default
+    template: templates/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_DURABLE_CM_NAME
+            value: r-netscaler-gslb-controller-ha-resync-state
+  - it: HA_DURABLE_CM_NAME absent when disabled
+    template: templates/deployment.yaml
+    set:
+      haResync.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: HA_DURABLE_CM_NAME
+  - it: Role allows get and patch on the state ConfigMap only
+    template: templates/rbac-ha-resync.yaml
+    documentSelector:
+      path: kind
+      value: Role
+    asserts:
+      - isKind:
+          of: Role
+      - equal:
+          path: metadata.name
+          value: r-netscaler-gslb-controller-ha-resync
+      - equal:
+          path: metadata.namespace
+          value: ha-ns
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              resourceNames: ["r-netscaler-gslb-controller-ha-resync-state"]
+              verbs: ["get", "patch"]
+  - it: RoleBinding binds the Role to the controller service account
+    template: templates/rbac-ha-resync.yaml
+    documentSelector:
+      path: kind
+      value: RoleBinding
+    asserts:
+      - isKind:
+          of: RoleBinding
+      - equal:
+          path: roleRef.name
+          value: r-netscaler-gslb-controller-ha-resync
+      - equal:
+          path: subjects[0].name
+          value: r-netscaler-gslb-controller
+      - equal:
+          path: subjects[0].namespace
+          value: ha-ns
+  - it: no Role when disabled
+    template: templates/rbac-ha-resync.yaml
+    set:
+      haResync.enabled: "off"
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: no Role when the chart does not create RBAC
+    template: templates/rbac-ha-resync.yaml
+    set:
+      createClusterRoleAndBinding: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: ClusterRole has no configmaps write rule
+    template: templates/rbac.yaml
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - notContains:
+          path: rules
+          content:
+            apiGroups: [""]
+            resources: ["configmaps"]
+            verbs: ["get", "create", "patch"]
+  - it: NS_HA_RESYNC env absent by default
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: NS_HA_RESYNC
+  - it: NS_HA_RESYNC is yes when enabled
+    template: templates/deployment.yaml
+    set:
+      haResync.enabled: "yes"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NS_HA_RESYNC
+            value: "yes"
+  - it: NS_HA_RESYNC is no when disabled
+    template: templates/deployment.yaml
+    set:
+      haResync.enabled: "no"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NS_HA_RESYNC
+            value: "no"
+  - it: false and 0 are rendered, not dropped
+    template: templates/deployment.yaml
+    set:
+      haResync.breakerEnabled: false
+      haResync.splitBrainPause: false
+      haResync.settleSec: 0
+      haResync.unknownConfirmPolls: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_RESYNC_BREAKER_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NS_HA_SPLITBRAIN_PAUSE
+            value: "no"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_RESYNC_SETTLE_SEC
+            value: "0"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_UNKNOWN_CONFIRM_POLLS
+            value: "0"
+  - it: large numbers from a values file render as integers
+    template: templates/deployment.yaml
+    values:
+      - ha-base-values.yaml
+      - ha-large-values.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_RESYNC_BACKOFF_MAX_SEC
+            value: "1000000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NS_HA_SPLITBRAIN_PAUSE
+            value: "yes"
+  - it: HA_UNKNOWN_CONFIRM_POLLS env absent by default
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: HA_UNKNOWN_CONFIRM_POLLS
+  - it: HA_BREAKER_HEAL_SEC env absent by default
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: HA_BREAKER_HEAL_SEC
+  - it: HA_BREAKER_HEAL_SEC set from breakerHealSec
+    template: templates/deployment.yaml
+    set:
+      haResync.breakerHealSec: 120
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HA_BREAKER_HEAL_SEC
+            value: "120"

@@ -14,6 +14,9 @@ data:
 {{- if .Values.netscaler.nsSNIPs }}
   NS_SNIPS: {{ .Values.netscaler.nsSNIPs | toJson | quote }}
 {{- end }}
+{{- if .Values.netscaler.netprofileParams }}
+  NS_NETPROFILE_PARAMS: {{ .Values.netscaler.netprofileParams | toJson | quote }}
+{{- end }}
 {{- if .Values.netscaler.ignoreNodeExternalIP }}
   IGNORE_NODE_EXTERNAL_IP: {{ .Values.netscaler.ignoreNodeExternalIP | quote }}
 {{- end }}

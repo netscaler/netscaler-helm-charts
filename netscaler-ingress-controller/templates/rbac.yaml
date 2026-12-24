@@ -1,4 +1,6 @@
-{{- if .Values.createClusterRoleAndBinding }}
+{{- $watchNamespaces := include "netscaler-ingress-controller.watchNamespaces" . | fromJsonArray }}
+{{- /* With watchNamespaces, rbac-watchnamespaces.yaml renders the per-namespace RBAC instead. */}}
+{{- if and .Values.createClusterRoleAndBinding (not $watchNamespaces) }}
 {{- if not .Values.rbacRole }}
 kind: ClusterRole
 {{- else }}

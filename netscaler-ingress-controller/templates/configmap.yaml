@@ -11,6 +11,9 @@ data:
 {{- if .Values.nsSNIPS }}
   NS_SNIPS: {{ .Values.nsSNIPS | toJson}}
 {{- end }}
+{{- if .Values.netprofileParams }}
+  NS_NETPROFILE_PARAMS: {{ .Values.netprofileParams | toJson | quote }}
+{{- end }}
 {{- if and .Values.analyticsConfig.required .Values.nsEnableLabel  }}
   NS_ENABLE_LABELS: {{ .Values.nsEnableLabel | quote}}
 {{- end }}

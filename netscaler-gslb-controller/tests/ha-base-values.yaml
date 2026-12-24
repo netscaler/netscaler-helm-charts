@@ -1,0 +1,5 @@
+license:
+  accept: "yes"
+adcCredentialSecret: adc-creds
+localRegion: east
+localCluster: cluster1
